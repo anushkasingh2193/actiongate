@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T10:59:11.3314319+05:30",
+  "title": "Design System: ActionGate",
+  "extensions": {
+    "colorMeta": {
+      "console-bg": { "role": "neutral", "displayName": "Console Black", "canonical": "#070a0d", "tonalRamp": ["#050708", "#070a0d", "#11171c", "#253039", "#475660", "#75838c", "#b2bbc1", "#eef1f3"] },
+      "surface": { "role": "neutral", "displayName": "Operator Surface", "canonical": "#0e1318", "tonalRamp": ["#07090b", "#0e1318", "#182129", "#2d3a45", "#52616c", "#7e8b94", "#bac2c7", "#f0f2f4"] },
+      "surface-raised": { "role": "neutral", "displayName": "Raised Surface", "canonical": "#131a21", "tonalRamp": ["#090c0f", "#131a21", "#1e2933", "#354550", "#596a75", "#84919a", "#bec5ca", "#f1f3f4"] },
+      "border": { "role": "neutral", "displayName": "Structural Border", "canonical": "#24303b", "tonalRamp": ["#0c1014", "#182129", "#24303b", "#3c4d5a", "#61717d", "#8b98a1", "#c2c9ce", "#f2f4f5"] },
+      "divider": { "role": "neutral", "displayName": "Quiet Divider", "canonical": "#1a242d", "tonalRamp": ["#090c0f", "#121920", "#1a242d", "#34434f", "#5a6974", "#87939c", "#c0c7cc", "#f2f3f4"] },
+      "text": { "role": "neutral", "displayName": "Primary Text", "canonical": "#f4f7f9", "tonalRamp": ["#1a1d1f", "#34383b", "#555b5f", "#7b8388", "#a3abb0", "#c7cdd1", "#e4e8eb", "#f4f7f9"] },
+      "text-muted": { "role": "neutral", "displayName": "Muted Text", "canonical": "#91a0ad", "tonalRamp": ["#15191d", "#263039", "#3e4b56", "#586875", "#748592", "#91a0ad", "#bac3ca", "#eef1f3"] },
+      "protection-mint": { "role": "primary", "displayName": "Protection Mint", "canonical": "#71e6a5", "tonalRamp": ["#082416", "#0f4228", "#17653d", "#258c58", "#3db674", "#71e6a5", "#b1f4cf", "#edfff5"] },
+      "protection-mint-soft": { "role": "primary", "displayName": "Protection Mint Soft", "canonical": "#10281d", "tonalRamp": ["#07120d", "#10281d", "#1a4430", "#2e684b", "#528d70", "#82b39a", "#bdd8ca", "#eff8f3"] },
+      "danger-red": { "role": "secondary", "displayName": "Danger Red", "canonical": "#ff7474", "tonalRamp": ["#310808", "#5b1010", "#8a1f1f", "#bd3838", "#e75555", "#ff7474", "#ffb6b6", "#fff0f0"] },
+      "danger-red-soft": { "role": "secondary", "displayName": "Danger Red Soft", "canonical": "#301718", "tonalRamp": ["#16090a", "#301718", "#50292b", "#743f41", "#9a5d5f", "#bd8788", "#ddb9ba", "#f8eded"] },
+      "warning-amber": { "role": "tertiary", "displayName": "Warning Amber", "canonical": "#f5bd63", "tonalRamp": ["#2b1a05", "#50320b", "#795018", "#a5732b", "#ce9843", "#f5bd63", "#fbdba7", "#fff5df"] },
+      "warning-amber-soft": { "role": "tertiary", "displayName": "Warning Amber Soft", "canonical": "#2b2213", "tonalRamp": ["#120d06", "#2b2213", "#493a21", "#6a5736", "#8e7751", "#b39b73", "#d6c5a8", "#f7f1e7"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Page Display", "purpose": "Single page title at the top of an operating surface." },
+      "headline": { "displayName": "Section Headline", "purpose": "Section and modal titles." },
+      "body": { "displayName": "Operational Body", "purpose": "Instructions, consequences, and supporting explanations." },
+      "label": { "displayName": "Control Label", "purpose": "Compact navigation groups, metadata, statuses, and technical labels." }
+    },
+    "shadows": [
+      { "name": "protected-pulse", "value": "0 0 0 4px #13231a", "purpose": "Quiet halo around the persistent protected indicator." },
+      { "name": "approval-dialog", "value": "0 24px 80px #000", "purpose": "Isolates the time-sensitive approval decision above the console." },
+      { "name": "transient-toast", "value": "0 12px 40px #000", "purpose": "Separates brief system feedback from page content." },
+      { "name": "active-navigation-rule", "value": "inset 2px 0 var(--mint)", "purpose": "Marks the active route without floating the navigation item." }
+    ],
+    "motion": [
+      { "name": "switch-state", "value": "transform 0.18s", "purpose": "Moves the binary switch thumb between states; disabled under reduced motion." }
+    ],
+    "breakpoints": [
+      { "name": "wide-collapse", "value": "1050px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "compact-mobile", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The strongest safe action in a region.",
+      "html": "<button class=\"ds-button-primary\">Allow once</button>",
+      "css": ".ds-button-primary { min-height:38px; padding:0 14px; border:1px solid #74dda3; border-radius:7px; background:var(--mint); color:#06110b; font:650 13px/1 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; cursor:pointer; transition:background .18s,border-color .18s; } .ds-button-primary:hover { background:#8aefb5; } .ds-button-primary:focus-visible { outline:2px solid var(--mint); outline-offset:2px; } .ds-button-primary:active { transform:translateY(1px); }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "A compact neutral control for ordinary actions.",
+      "html": "<button class=\"ds-button-default\">Verify setup</button>",
+      "css": ".ds-button-default { min-height:38px; padding:0 14px; border:1px solid var(--border); border-radius:7px; background:var(--raised); color:var(--text); font:650 13px/1 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; cursor:pointer; transition:background .18s,border-color .18s; } .ds-button-default:hover { border-color:#3a4b59; background:#172129; } .ds-button-default:focus-visible { outline:2px solid var(--mint); outline-offset:2px; } .ds-button-default:active { transform:translateY(1px); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Deep, compact field for control-plane values.",
+      "html": "<input class=\"ds-input\" type=\"text\" value=\"actions:intercept\" aria-label=\"API key scope\">",
+      "css": ".ds-input { min-height:38px; width:260px; padding:0 11px; border:1px solid var(--border); border-radius:7px; background:#090d11; color:var(--text); font:400 13px/1.4 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; } .ds-input:hover { border-color:#3a4b59; } .ds-input:focus-visible { outline:2px solid var(--mint); outline-offset:2px; }"
+    },
+    {
+      "name": "Needs Configuration Status",
+      "kind": "custom",
+      "description": "An honest neutral status for setup that is present but not yet verified.",
+      "html": "<span class=\"ds-status-configuration\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Needs configuration</span>",
+      "css": ".ds-status-configuration { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border:1px solid #344552; border-radius:99px; background:#10171c; color:#a8b7c2; font:800 10px/1 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }"
+    },
+    {
+      "name": "Selected Scope Chip",
+      "kind": "chip",
+      "description": "A connector permission with an explicit selected state.",
+      "html": "<button class=\"ds-scope-chip\" aria-pressed=\"true\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" aria-hidden=\"true\"><path d=\"m20 6-11 11-5-5\"/></svg>messages.read</button>",
+      "css": ".ds-scope-chip { min-height:32px; display:inline-flex; align-items:center; gap:4px; padding:4px 7px; border:1px solid #315d45; border-radius:99px; background:#0d1d14; color:#b8c9c0; font:400 9px/1 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; cursor:pointer; } .ds-scope-chip svg { color:var(--mint); } .ds-scope-chip:hover { border-color:#4f8a68; background:#10261a; } .ds-scope-chip:focus-visible { outline:2px solid var(--mint); outline-offset:2px; } .ds-scope-chip:active { background:#0a1710; }"
+    },
+    {
+      "name": "Setup Panel",
+      "kind": "card",
+      "refersTo": "setup-panel",
+      "description": "A compact control-plane section with a mint icon well and literal status.",
+      "html": "<section class=\"ds-setup-panel\"><div class=\"ds-setup-icon\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10\"/><path d=\"m9 12 2 2 4-4\"/></svg></div><div><h3>Roll out safely</h3><p>Shadow mode observes impact without blocking agents.</p></div></section>",
+      "css": ".ds-setup-panel { display:flex; align-items:flex-start; gap:12px; padding:22px; border:1px solid var(--soft); border-radius:14px; background:var(--surface); color:var(--text); font-family:\"Segoe UI Variable\",\"Segoe UI\",sans-serif; } .ds-setup-icon { width:34px; height:34px; flex:0 0 auto; display:grid; place-items:center; border-radius:9px; background:var(--mint-soft); color:var(--mint); } .ds-setup-panel h3 { margin:1px 0 0; font-size:16px; } .ds-setup-panel p { margin:5px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }"
+    },
+    {
+      "name": "Active Navigation Item",
+      "kind": "nav",
+      "description": "The current route in the desktop operator rail.",
+      "html": "<a class=\"ds-nav-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10\"/></svg>Test protection</a>",
+      "css": ".ds-nav-active { display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:7px; background:#121a20; color:var(--text); box-shadow:inset 2px 0 var(--mint); font:400 14px/1.3 \"Segoe UI Variable\",\"Segoe UI\",sans-serif; text-decoration:none; } .ds-nav-active:hover { background:#172129; } .ds-nav-active:focus-visible { outline:2px solid var(--mint); outline-offset:2px; }"
+    },
+    {
+      "name": "Approval Decision",
+      "kind": "custom",
+      "description": "A time-limited review surface with a risk score, countdown, and explicit decision paths.",
+      "html": "<section class=\"ds-approval\" role=\"dialog\" aria-label=\"Allow this action?\"><header><div><h3>Allow this action?</h3><p>Auto-denies when the timer reaches zero.</p></div><strong>72<small>risk</small></strong></header><div class=\"ds-timer\"><span>Decision expires in</span><b>0:42</b></div><div class=\"ds-risk\"><span>External payment</span><b>+40</b></div><footer><button class=\"ds-block\">Block</button><button class=\"ds-allow\">Allow once</button></footer></section>",
+      "css": ".ds-approval { width:420px; overflow:hidden; border:1px solid #5c4825; border-radius:11px; background:#0d1216; color:var(--text); box-shadow:0 24px 80px #000; font-family:\"Segoe UI Variable\",\"Segoe UI\",sans-serif; } .ds-approval header { display:flex; justify-content:space-between; gap:20px; padding:18px 20px; border-bottom:1px solid var(--soft); } .ds-approval h3 { margin:0; font-size:17px; } .ds-approval header p { margin:5px 0 0; color:var(--muted); font-size:11px; } .ds-approval header>strong { color:var(--amber); font:800 20px ui-monospace,monospace; text-align:right; } .ds-approval header small { display:block; color:var(--muted); font:9px Arial,sans-serif; text-transform:uppercase; } .ds-timer { display:flex; justify-content:space-between; padding:10px 20px; border-bottom:1px solid #5c4825; background:var(--amber-soft); color:var(--amber); font-size:11px; } .ds-timer b { font:800 14px ui-monospace,monospace; } .ds-risk { display:flex; justify-content:space-between; margin:18px 20px; padding:9px 11px; border:1px solid var(--soft); border-radius:8px; color:#aebbc4; font-size:11px; } .ds-risk b { color:var(--amber); font-family:ui-monospace,monospace; } .ds-approval footer { display:flex; justify-content:flex-end; gap:8px; padding:15px 20px; border-top:1px solid var(--soft); } .ds-approval button { min-height:38px; padding:0 14px; border-radius:7px; color:#fff; font-weight:650; cursor:pointer; } .ds-block { border:1px solid #a63f43; background:#7e292d; } .ds-allow { border:1px solid #74dda3; background:var(--mint); color:#06110b!important; } .ds-approval button:focus-visible { outline:2px solid var(--mint); outline-offset:2px; } .ds-block:hover { background:#963238; } .ds-allow:hover { background:#8aefb5; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Security Control Room",
+    "overview": "ActionGate is an Operate-mode console: compact, dark, and precise enough for security work without becoming theatrical. Tonal layering and thin dividers organize dense control-plane information, while the mint protection accent marks verified, selected, or safe states. The interface should feel calm under pressure and make the next action legible before it makes anything decorative.\n\nSystem feedback is literal. Connection, approval, risk, and readiness states pair color with an icon and a text label; unverified providers remain visibly unconfigured until a real test succeeds. Page copy stays direct and operational, never implying credentials, provider access, or compliance that the product has not verified.",
+    "keyCharacteristics": [
+      "Dark operator-console surfaces with restrained tonal separation.",
+      "Mint reserved for protection, verified success, selection, and primary action.",
+      "Compact controls, labels, and panels optimized for scanning.",
+      "Semantic status badges that never rely on color alone.",
+      "Responsive flows that collapse to one column while keeping navigation discoverable."
+    ],
+    "rules": [
+      { "name": "The Signal, Not Decoration Rule", "body": "Mint, amber, and red communicate state or action. Keep large surfaces neutral unless a short-lived decision state needs emphasis.", "section": "colors" },
+      { "name": "The Truthful State Rule", "body": "Never render an integration as connected merely because its setup card exists; use a neutral or needs-configuration treatment until verification succeeds.", "section": "colors" },
+      { "name": "The Human First, Exact Second Rule", "body": "Lead with a plain-language decision or consequence; place exact arguments and machine detail behind a clearly labeled disclosure when they would interrupt the main task.", "section": "typography" },
+      { "name": "The One-Column Recovery Rule", "body": "Dense desktop groupings must linearize into an obvious reading and action order on mobile; never preserve a cramped multi-column control plane just to match desktop composition.", "section": "layout" },
+      { "name": "The Flat-by-Default Rule", "body": "Use a shadow only when an element crosses layers or demands immediate attention; use surface tone and borders for ordinary grouping.", "section": "elevation" },
+      { "name": "The Radius Follows Scale Rule", "body": "Keep small controls tight, let major panels breathe, and reserve pills for short statuses or binary selections rather than generic containers.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do pair every risk, connection, readiness, and approval color with an icon or text label.",
+      "Do use mint sparingly for verified protection, selection, focus, and the strongest safe action.",
+      "Do expose selected connector scopes as toggleable chips with an explicit pressed state.",
+      "Do show risk contributors and a visible expiration countdown before an approval decision.",
+      "Do collapse setup and control-plane groupings to a clear single-column flow on narrow screens.",
+      "Do keep unverified providers and missing credentials in honest neutral or needs-configuration states."
+    ],
+    "donts": [
+      "Don't claim an external provider, approval channel, or connector is live before a real verification succeeds.",
+      "Don't use color as the sole carrier of status, selection, risk, or readiness.",
+      "Don't turn exact arguments, keys, or secret material into decorative content; disclose technical detail only where the task requires it.",
+      "Don't spread mint across large neutral regions or use red and amber for decoration.",
+      "Don't hide mobile navigation overflow without a visible affordance.",
+      "Don't invent customer, compliance, or provider-capability claims in setup or status copy."
+    ]
+  }
+}

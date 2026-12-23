@@ -1,6 +1,14 @@
 {
   "name": "actiongate",
   "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.35",
+      "effect": "3.22.6",
+      "deepmerge-ts": "8.0.3"
+    }
+  },
   "workspaces": ["apps/*"],
   "scripts": {
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @actiongate/api\" \"npm run dev -w @actiongate/web\"",

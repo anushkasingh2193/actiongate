@@ -29,7 +29,9 @@ export interface ActionRequest {
   previewText: string;
   status: "allowed" | "pending" | "approved" | "denied" | "blocked" | "executed";
   decision: Decision;
+  observedDecision?: Decision;
   reasons: string[];
+  riskBreakdown: Array<{ label: string; points: number }>;
   approvalNonce?: string;
   expiresAt?: string;
 }

@@ -23,6 +23,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export type Decision = "ALLOW" | "BLOCK" | "NEEDS_APPROVAL";
-export interface ActionRequest { id: string; sessionId: string; toolName: string; args: Record<string, unknown>; riskScore: number; previewText: string; status: string; decision: Decision; reasons: string[] }
+export interface ActionRequest { id: string; sessionId: string; toolName: string; args: Record<string, unknown>; riskScore: number; previewText: string; status: string; decision: Decision; observedDecision?: Decision; reasons: string[]; riskBreakdown: Array<{label:string;points:number}>; expiresAt?:string }
 export interface Session { id: string; status: "active" | "frozen"; spentSoFar: number; actionCount: number; createdAt: string; source?: string }
 export interface LedgerEntry { id: string; actionRequestId?: string; eventType: string; payload: Record<string, unknown>; prevHash: string; currentHash: string; createdAt: string }

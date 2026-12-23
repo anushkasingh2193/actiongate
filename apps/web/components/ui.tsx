@@ -1,10 +1,11 @@
-import { CheckCircle2, OctagonX, Timer } from "lucide-react";
+import { AlertCircle, CheckCircle2, CircleHelp, OctagonX, Settings2, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 
 export function Status({ value }: { value: string }) {
   const normalized = value.toLowerCase();
-  const Icon = /block|frozen|invalid/.test(normalized) ? OctagonX : /pending|approval/.test(normalized) ? Timer : CheckCircle2;
-  return <span className={`status ${normalized}`}><Icon size={11}/>{value.replaceAll("_", " ")}</span>;
+  const semantic = /connected|allow|executed|valid|ready|admin|reviewer|developer|auditor/.test(normalized) ? "success" : /block|frozen|invalid|error|denied/.test(normalized) ? "danger" : /pending|approval|shadow/.test(normalized) ? "warning" : /needs.configuration|configure/.test(normalized) ? "configuration" : "neutral";
+  const Icon = semantic === "success" ? CheckCircle2 : semantic === "danger" ? OctagonX : semantic === "warning" ? Timer : semantic === "configuration" ? Settings2 : normalized === "not tested" ? CircleHelp : AlertCircle;
+  return <span className={`status ${semantic} ${normalized}`}><Icon size={11}/>{value.replaceAll("_", " ")}</span>;
 }
 
 export function PageHead({ title, subtitle, action }: { eyebrow?: string; title: string; subtitle: string; action?: ReactNode }) {

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FlaskConical, History, House, ScrollText, Settings2, ShieldCheck } from "lucide-react";
+import { FlaskConical, History, House, PlugZap, ScrollText, Settings2, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { AuthControl } from "@/components/auth-control";
 
 const nav = [
-  ["/", "Home", House], ["/sandbox", "Test protection", FlaskConical], ["/policies", "Safety rules", Settings2], ["/ledger", "Activity history", ScrollText],
+  ["/", "Home", House], ["/setup", "Connect agent", PlugZap], ["/sandbox", "Test protection", FlaskConical], ["/policies", "Safety rules", Settings2], ["/ledger", "Activity history", ScrollText],
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -23,6 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {nav.map(([href,label,Icon]) => <Link key={href} href={href} className={`navlink ${path === href ? "active" : ""}`}><Icon size={16}/>{label}</Link>)}
         {path.startsWith("/replay/") && <span className="navlink active"><History size={16}/>Session replay</span>}
       </aside>
+      <div className="mobile-nav-note" aria-hidden="true">Swipe navigation for more →</div>
       <main className="main">{children}</main>
     </div>
   </div>;

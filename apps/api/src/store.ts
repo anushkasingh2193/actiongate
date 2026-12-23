@@ -13,10 +13,12 @@ export const defaultPolicy: Policy = {
 
 export class Store {
   policy: Policy = structuredClone(defaultPolicy);
+  shadowMode = false;
   sessions = new Map<string, Session>();
   requests = new Map<string, ActionRequest>();
   ledger: LedgerEntry[] = [];
   usedNonces = new Set<string>();
+  alwaysAllowedTools = new Set<string>();
   tamperedEntryId?: string;
   listeners = new Set<(entry: LedgerEntry) => void>();
   walletBalance = 10_000;
@@ -54,8 +56,14 @@ export class Store {
     return { valid: true, checked: this.ledger.length, head: prevHash };
   }
 
+  expirePending(now = Date.now()) {
+    for (const request of this.requests.values()) if (request.status === "pending" && request.expiresAt && new Date(request.expiresAt).getTime() <= now) {
+      request.status = "denied"; this.append("DENIED", { reason: "Approval timed out after 60 seconds" }, request.id);
+    }
+  }
+
   reset() {
-    this.sessions.clear(); this.requests.clear(); this.ledger = []; this.usedNonces.clear(); this.tamperedEntryId = undefined; this.walletBalance = 10_000; this.policy = structuredClone(defaultPolicy);
+    this.sessions.clear(); this.requests.clear(); this.ledger = []; this.usedNonces.clear(); this.alwaysAllowedTools.clear(); this.tamperedEntryId = undefined; this.walletBalance = 10_000; this.policy = structuredClone(defaultPolicy); this.shadowMode = false;
   }
 }
 

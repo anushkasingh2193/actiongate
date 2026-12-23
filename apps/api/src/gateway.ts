@@ -11,16 +11,20 @@ export class Gateway {
     const session = this.store.sessions.get(sessionId);
     if (!session) throw new Error("Session not found");
     const result = evaluatePolicy(toolName, args, session, this.store.policy);
+    const observedDecision = result.decision === "NEEDS_APPROVAL" && this.store.alwaysAllowedTools.has(toolName) ? "ALLOW" : result.decision;
+    const effectiveDecision = this.store.shadowMode && observedDecision !== "ALLOW" ? "ALLOW" : observedDecision;
     const request: ActionRequest = {
       id: randomUUID(), sessionId, toolName, args, riskScore: result.riskScore, previewText: result.preview,
-      status: result.decision === "ALLOW" ? "allowed" : result.decision === "BLOCK" ? "blocked" : "pending",
-      decision: result.decision, reasons: result.reasons,
+      status: effectiveDecision === "ALLOW" ? "allowed" : effectiveDecision === "BLOCK" ? "blocked" : "pending",
+      decision: effectiveDecision, observedDecision, riskBreakdown: result.breakdown,
+      reasons: this.store.alwaysAllowedTools.has(toolName) && result.decision === "NEEDS_APPROVAL" ? ["Allowed by a saved human approval. Hard safety limits still apply."] : this.store.shadowMode && observedDecision !== "ALLOW" ? [`Shadow mode: this action would have been ${observedDecision === "BLOCK" ? "blocked" : "sent for approval"}.`, ...result.reasons] : result.reasons,
     };
+    if (effectiveDecision === "NEEDS_APPROVAL") request.expiresAt = new Date(Date.now() + 60_000).toISOString();
     this.store.requests.set(request.id, request);
     session.actionCount++;
-    this.store.append("INTERCEPTED", { toolName, argsHash: argsHash(args), decision: result.decision }, request.id);
-    if (result.decision === "ALLOW" || result.decision === "BLOCK") {
-      this.store.append(result.decision === "ALLOW" ? "ALLOWED" : "BLOCKED", { reasons: result.reasons, riskScore: result.riskScore }, request.id);
+    this.store.append("INTERCEPTED", { toolName, argsHash: argsHash(args), decision: effectiveDecision, observedDecision, shadowMode: this.store.shadowMode }, request.id);
+    if (effectiveDecision === "ALLOW" || effectiveDecision === "BLOCK") {
+      this.store.append(effectiveDecision === "ALLOW" ? "ALLOWED" : "BLOCKED", { reasons: request.reasons, riskScore: result.riskScore, observedDecision }, request.id);
     }
     return request;
   }
@@ -28,6 +32,7 @@ export class Gateway {
   approve(requestId: string) {
     const request = this.store.requests.get(requestId);
     if (!request || request.status !== "pending") throw new Error("Request is not pending approval");
+    if (request.expiresAt && new Date(request.expiresAt).getTime() <= Date.now()) { request.status = "denied"; this.store.append("DENIED", { reason: "Approval timed out after 60 seconds" }, request.id); throw new Error("Approval expired and was automatically denied"); }
     const signed = mintApproval({ requestId, toolName: request.toolName, argsHash: argsHash(request.args) });
     request.status = "approved"; request.approvalNonce = signed.claims.nonce; request.expiresAt = signed.claims.expiresAt;
     this.store.append("APPROVED", { nonce: signed.claims.nonce, expiresAt: signed.claims.expiresAt, argsHash: signed.claims.argsHash }, request.id);
