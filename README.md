@@ -16,12 +16,13 @@ ActionGate is a runtime security gateway and human-approval firewall for autonom
 
 ## Quick start
 
-Requirements: Node.js 20+ and npm. PostgreSQL is optional for schema/migration work; the self-contained sandbox uses the in-memory runtime store so it starts without external services.
+Requirements: Node.js 20+ with Corepack. PostgreSQL is optional for the self-contained sandbox; when `DATABASE_URL` is present, the runtime mirrors users, policies, sessions, action requests, and ledger events through Prisma.
 
 ```bash
-npm install
+corepack enable
+pnpm install
 copy .env.example .env
-npm run dev
+pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The API runs at [http://localhost:4000](http://localhost:4000).
@@ -37,19 +38,19 @@ demo1234
 
 ```bash
 docker compose up -d postgres
-npm run db:generate
-npm run db:migrate
-npm run db:seed
+pnpm db:generate
+pnpm db:migrate
+pnpm db:seed
 ```
 
-The Prisma schema defines the requested `users`, `policies`, `agent_sessions`, `action_requests`, and `audit_ledger` tables. The demo runtime intentionally remains self-contained and resets on API restart; PostgreSQL is ready for durable deployment integration.
+The Prisma schema defines the requested `users`, `policies`, `agent_sessions`, `action_requests`, and `audit_ledger` tables. Without `DATABASE_URL`, ActionGate cleanly falls back to its in-memory demo store; with it, runtime mutations are persisted to PostgreSQL.
 
 ## Verification
 
 ```bash
-npm test
-npm run typecheck
-npm run build
+pnpm test
+pnpm typecheck
+pnpm build
 ```
 
 ## Demo walkthrough

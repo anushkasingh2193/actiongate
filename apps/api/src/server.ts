@@ -3,9 +3,11 @@ import express, { type Request, type Response } from "express";
 import { z } from "zod";
 import { Gateway } from "./gateway.js";
 import { store } from "./store.js";
+import { database } from "./persistence.js";
 
 export const app = express();
 export const gateway = new Gateway(store);
+store.listeners.add(() => database.queueSync(store));
 
 app.use(cors({ origin: true }));
 app.use(express.json({ limit: "64kb" }));
@@ -51,6 +53,7 @@ app.put("/api/policies", safe((req, res) => {
     blockedDomains: z.array(z.string().min(1)), sensitiveFiles: z.array(z.string().min(1)), requireApprovalTools: z.array(z.string().min(1)),
   });
   store.policy = schema.parse(req.body);
+  database.queueSync(store);
   res.json(store.policy);
 }));
 
@@ -58,15 +61,15 @@ app.post("/api/gate/intercept", safe((req, res) => {
   const input = z.object({ sessionId: z.string().uuid(), toolName: z.string().min(1), args: z.record(z.unknown()) }).parse(req.body);
   res.json(gateway.intercept(input.sessionId, input.toolName, input.args));
 }));
-app.post("/api/gate/approve/:requestId", safe((req, res) => res.json(gateway.approve(req.params.requestId))));
-app.post("/api/gate/deny/:requestId", safe((req, res) => res.json(gateway.deny(req.params.requestId))));
+app.post("/api/gate/approve/:requestId", safe((req, res) => res.json(gateway.approve(String(req.params.requestId)))));
+app.post("/api/gate/deny/:requestId", safe((req, res) => res.json(gateway.deny(String(req.params.requestId)))));
 app.post("/api/gate/execute", safe((req, res) => {
   const input = z.object({ token: z.string().min(1), args: z.record(z.unknown()) }).parse(req.body);
   res.json(gateway.execute(input.token, input.args));
 }));
 
 app.post("/api/sessions/:id/kill", safe((req, res) => {
-  const session = store.sessions.get(req.params.id);
+  const session = store.sessions.get(String(req.params.id));
   if (!session) throw new Error("Session not found");
   session.status = "frozen";
   store.append("SESSION_KILLED", { sessionId: session.id, source: session.source });
@@ -86,7 +89,7 @@ app.post("/api/ledger/tamper", (req, res) => {
 });
 
 app.get("/api/replay/:sessionId", safe((req, res) => {
-  const session = store.sessions.get(req.params.sessionId);
+  const session = store.sessions.get(String(req.params.sessionId));
   if (!session) throw new Error("Session not found");
   const requests = [...store.requests.values()].filter((r) => r.sessionId === session.id);
   const requestIds = new Set(requests.map((r) => r.id));
@@ -95,7 +98,7 @@ app.get("/api/replay/:sessionId", safe((req, res) => {
 }));
 
 app.post("/api/replay/:sessionId/sanitize", safe((req, res) => {
-  const prior = store.sessions.get(req.params.sessionId);
+  const prior = store.sessions.get(String(req.params.sessionId));
   if (!prior) throw new Error("Session not found");
   const session = store.createSession("Sanitized replay: prompt-injection instructions removed");
   const request = gateway.intercept(session.id, "vault.read", { filename: "notes.txt" });
@@ -114,7 +117,7 @@ app.post("/api/sandbox/run", safe((req, res) => {
   res.json({ scenario, session, requests });
 }));
 
-app.post("/api/sandbox/reset", (_req, res) => { store.reset(); res.json({ ok: true }); });
+app.post("/api/sandbox/reset", safe(async (_req, res) => { store.reset(); await database.resetRuntime(); res.json({ ok: true }); }));
 
 app.get("/api/events", (req, res) => {
   res.setHeader("Content-Type", "text/event-stream"); res.setHeader("Cache-Control", "no-cache"); res.setHeader("Connection", "keep-alive"); res.flushHeaders();
@@ -128,5 +131,6 @@ app.get("/api/events", (req, res) => {
 
 if (process.env.NODE_ENV !== "test") {
   const port = Number(process.env.API_PORT ?? 4000);
+  await database.initialize(store);
   app.listen(port, () => console.log(`ActionGate API listening on http://localhost:${port}`));
 }
