@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, FlaskConical, History, LayoutDashboard, ScrollText, Settings2, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { AuthControl } from "@/components/auth-control";
 
 const nav = [
   ["/", "Overview", LayoutDashboard], ["/sandbox", "Live sandbox", FlaskConical], ["/policies", "Policies", Settings2], ["/ledger", "Audit ledger", ScrollText],
@@ -14,7 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return <div className="shell">
     <header className="topbar">
       <Link href="/" className="brand"><span className="brandmark"><ShieldCheck size={18}/></span><span>ActionGate</span></Link>
-      <div className="top-status"><span className="pulse"/><span>Gateway protection active</span></div>
+      <div className="top-actions"><div className="top-status"><span className="pulse"/><span>Gateway protection active</span></div><AuthControl/></div>
     </header>
     <div className="workspace">
       <aside className="sidebar">

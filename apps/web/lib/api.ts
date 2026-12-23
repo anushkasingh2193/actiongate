@@ -1,7 +1,12 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...init?.headers }, cache: "no-store" });
+  let token: string | undefined;
+  if (typeof window !== "undefined") {
+    const { getSupabase } = await import("./supabase");
+    token = (await getSupabase().auth.getSession()).data.session?.access_token;
+  }
+  const response = await fetch(`${API_URL}${path}`, { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers }, cache: "no-store" });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error ?? `Request failed (${response.status})`);
   return body as T;

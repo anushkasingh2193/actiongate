@@ -12,6 +12,8 @@ ActionGate is a runtime security gateway and human-approval firewall for autonom
 - One-click session kill switch
 - Seeded inbox, ₹10,000 wallet, file vault, and three no-key demo scenarios
 - Prisma/PostgreSQL schema and seed command
+- Supabase Auth, row-level security, Realtime-ready tables, and per-user policy storage
+- Stateless MCP endpoint at `/mcp` plus discovery metadata at `/.well-known/actiongate.json`
 - Vitest security regression suite covering injection, split payments, argument tampering, replay, and chain tampering
 
 ## Quick start
@@ -45,6 +47,12 @@ pnpm db:seed
 
 The Prisma schema defines the requested `users`, `policies`, `agent_sessions`, `action_requests`, and `audit_ledger` tables. Without `DATABASE_URL`, ActionGate cleanly falls back to its in-memory demo store; with it, runtime mutations are persisted to PostgreSQL.
 
+## Supabase production project
+
+The production schema is versioned in `supabase/migrations`. It creates the five core tables, authenticated-user triggers, RLS ownership policies, an append-only SHA-256 ledger, Realtime publications, and atomic one-use approval nonces. Set the Supabase URL and publishable key shown in `.env.example`; never expose a service-role key in the browser.
+
+The web sign-in page uses Supabase Auth. Signed-in policy reads and writes go directly through the API with the user's bearer token, so Postgres RLS remains the final authorization boundary.
+
 ## Verification
 
 ```bash
@@ -70,6 +78,7 @@ pnpm build
 - `POST /api/gate/deny/:requestId`
 - `POST /api/gate/execute`
 - `POST /api/sessions/:id/kill`
+- `POST /api/sessions`
 - `GET /api/ledger`
 - `GET /api/ledger/verify`
 - `POST /api/ledger/tamper`
@@ -77,6 +86,7 @@ pnpm build
 - `POST /api/replay/:sessionId/sanitize`
 - `POST /api/sandbox/run`
 - `GET /api/events` (SSE)
+- `POST /mcp` (stateless MCP JSON-RPC transport)
 
 ## Security notes
 

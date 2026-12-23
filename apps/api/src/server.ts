@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Gateway } from "./gateway.js";
 import { store } from "./store.js";
 import { database } from "./persistence.js";
+import { authContext, toApiPolicy, toDatabasePolicy } from "./supabase.js";
 
 export const app = express();
 export const gateway = new Gateway(store);
@@ -18,11 +19,43 @@ const safe = (handler: (req: Request, res: Response) => unknown) => async (req: 
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "actiongate-api" }));
 app.get("/", (_req, res) => res.json({ name: "ActionGate API", status: "protected", health: "/health" }));
+app.get("/.well-known/actiongate.json", (_req, res) => res.json({
+  name: "ActionGate", version: "1.0.0", mcp: "/mcp", intercept: "/api/gate/intercept",
+  decisions: ["ALLOW", "BLOCK", "NEEDS_APPROVAL"], failClosed: true,
+}));
+
+app.post("/mcp", safe((req, res) => {
+  const envelope = z.object({ jsonrpc: z.literal("2.0"), id: z.union([z.string(), z.number()]).optional(), method: z.string(), params: z.record(z.unknown()).optional() }).parse(req.body);
+  const reply = (result: unknown) => res.json({ jsonrpc: "2.0", id: envelope.id ?? null, result });
+  if (envelope.method === "initialize") return reply({ protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "actiongate", version: "1.0.0" } });
+  if (envelope.method === "tools/list") return reply({ tools: [
+    { name: "actiongate_start_session", description: "Start an isolated ActionGate enforcement session.", inputSchema: { type: "object", properties: { source: { type: "string" } } } },
+    { name: "actiongate_intercept", description: "Evaluate an AI agent tool call before execution. Fail closed on any gateway error.", inputSchema: { type: "object", required: ["sessionId", "toolName", "args"], properties: { sessionId: { type: "string", format: "uuid" }, toolName: { type: "string" }, args: { type: "object" } } } },
+  ] });
+  if (envelope.method === "tools/call") {
+    const params = z.object({ name: z.string(), arguments: z.record(z.unknown()).default({}) }).parse(envelope.params);
+    const decision = params.name === "actiongate_start_session"
+      ? store.createSession(String(params.arguments.source ?? "MCP agent"))
+      : params.name === "actiongate_intercept"
+        ? gateway.intercept(z.string().uuid().parse(params.arguments.sessionId), z.string().min(1).parse(params.arguments.toolName), z.record(z.unknown()).parse(params.arguments.args))
+        : (() => { throw new Error("Unknown ActionGate tool"); })();
+    return reply({ content: [{ type: "text", text: JSON.stringify(decision) }], structuredContent: decision, isError: false });
+  }
+  res.status(404).json({ jsonrpc: "2.0", id: envelope.id ?? null, error: { code: -32601, message: "Method not found" } });
+}));
 
 app.post("/api/auth/login", safe((req, res) => {
   const { email, password } = z.object({ email: z.string().email(), password: z.string().min(4) }).parse(req.body);
   if (email !== "demo@actiongate.local" || password !== "demo1234") return res.status(401).json({ error: "Invalid demo credentials" });
   res.json({ token: "local-demo-session", user: { id: "demo-user", name: "Demo Operator", email, role: "operator" } });
+}));
+
+app.get("/api/auth/me", safe(async (req, res) => {
+  const auth = await authContext(req);
+  if (!auth) return res.status(401).json({ error: "Authentication required" });
+  const { data, error } = await auth.client.from("users").select("id,name,email,role").single();
+  if (error) throw error;
+  res.json(data);
 }));
 
 app.get("/api/overview", (_req, res) => {
@@ -47,15 +80,31 @@ app.get("/api/sandbox", (_req, res) => res.json({
   requests: [...store.requests.values()].slice(-20).reverse(),
 }));
 
-app.get("/api/policies", (_req, res) => res.json(store.policy));
-app.put("/api/policies", safe((req, res) => {
+app.post("/api/sessions", safe((req, res) => {
+  const { source } = z.object({ source: z.string().max(2_000).default("External agent") }).parse(req.body ?? {});
+  res.status(201).json(store.createSession(source));
+}));
+
+app.get("/api/policies", safe(async (req, res) => {
+  const auth = await authContext(req);
+  if (!auth) return res.json(store.policy);
+  const { data, error } = await auth.client.from("policies").select("*").eq("user_id", auth.user.id).single();
+  if (error) throw error;
+  res.json(toApiPolicy(data));
+}));
+app.put("/api/policies", safe(async (req, res) => {
   const schema = z.object({
     maxSingleSpend: z.number().int().positive(), maxSessionSpend: z.number().int().positive(), maxEmailsPerMin: z.number().int().positive(),
     blockedDomains: z.array(z.string().min(1)), sensitiveFiles: z.array(z.string().min(1)), requireApprovalTools: z.array(z.string().min(1)),
   });
-  store.policy = schema.parse(req.body);
-  database.queueSync(store);
-  res.json(store.policy);
+  const policy = schema.parse(req.body);
+  const auth = await authContext(req);
+  if (auth) {
+    const { data, error } = await auth.client.from("policies").update(toDatabasePolicy(policy)).eq("user_id", auth.user.id).select("*").single();
+    if (error) throw error;
+    return res.json(toApiPolicy(data));
+  }
+  store.policy = policy; database.queueSync(store); res.json(store.policy);
 }));
 
 app.post("/api/gate/intercept", safe((req, res) => {

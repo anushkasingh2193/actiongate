@@ -1,4 +1,4 @@
-import { createHash, generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from "node:crypto";
 
 export const canonicalize = (value: unknown): string => {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -12,7 +12,10 @@ export const canonicalize = (value: unknown): string => {
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 export const argsHash = (args: Record<string, unknown>) => sha256(canonicalize(args));
 
-const keys = generateKeyPairSync("ed25519");
+const privateKey = process.env.ACTIONGATE_ED25519_PRIVATE_KEY
+  ? createPrivateKey({ key: Buffer.from(process.env.ACTIONGATE_ED25519_PRIVATE_KEY, "base64"), format: "der", type: "pkcs8" })
+  : generateKeyPairSync("ed25519").privateKey;
+const publicKey = createPublicKey(privateKey);
 
 export interface ApprovalClaims {
   requestId: string;
@@ -29,13 +32,13 @@ export const mintApproval = (claims: Omit<ApprovalClaims, "nonce" | "expiresAt">
     expiresAt: new Date(Date.now() + ttlMs).toISOString(),
   };
   const body = Buffer.from(canonicalize(payload)).toString("base64url");
-  const signature = sign(null, Buffer.from(body), keys.privateKey).toString("base64url");
+  const signature = sign(null, Buffer.from(body), privateKey).toString("base64url");
   return { token: `${body}.${signature}`, claims: payload };
 };
 
 export const verifyApproval = (token: string): ApprovalClaims => {
   const [body, signature] = token.split(".");
-  if (!body || !signature || !verify(null, Buffer.from(body), keys.publicKey, Buffer.from(signature, "base64url"))) {
+  if (!body || !signature || !verify(null, Buffer.from(body), publicKey, Buffer.from(signature, "base64url"))) {
     throw new Error("Invalid approval signature");
   }
   const claims = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as ApprovalClaims;
