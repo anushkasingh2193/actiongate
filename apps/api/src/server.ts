@@ -9,7 +9,7 @@ export const app = express();
 export const gateway = new Gateway(store);
 store.listeners.add(() => database.queueSync(store));
 
-app.use(cors({ origin: true }));
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "64kb" }));
 
 const safe = (handler: (req: Request, res: Response) => unknown) => async (req: Request, res: Response) => {
@@ -17,6 +17,7 @@ const safe = (handler: (req: Request, res: Response) => unknown) => async (req: 
 };
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "actiongate-api" }));
+app.get("/", (_req, res) => res.json({ name: "ActionGate API", status: "protected", health: "/health" }));
 
 app.post("/api/auth/login", safe((req, res) => {
   const { email, password } = z.object({ email: z.string().email(), password: z.string().min(4) }).parse(req.body);
@@ -129,8 +130,11 @@ app.get("/api/events", (req, res) => {
   req.on("close", () => { clearInterval(heartbeat); store.listeners.delete(listener); });
 });
 
-if (process.env.NODE_ENV !== "test") {
+await database.initialize(store);
+
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
   const port = Number(process.env.API_PORT ?? 4000);
-  await database.initialize(store);
   app.listen(port, () => console.log(`ActionGate API listening on http://localhost:${port}`));
 }
+
+export default app;
