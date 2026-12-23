@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  role         String         @default("operator")
+  policies     Policy[]
+  sessions     AgentSession[]
+  @@map("users")
+}
+
+model Policy {
+  id                   String @id @default(cuid())
+  userId               String @map("user_id")
+  user                 User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  maxSingleSpend       Int    @map("max_single_spend")
+  maxSessionSpend      Int    @map("max_session_spend")
+  maxEmailsPerMin      Int    @map("max_emails_per_min")
+  blockedDomains       Json   @map("blocked_domains")
+  sensitiveFiles       Json   @map("sensitive_files")
+  requireApprovalTools Json   @map("require_approval_tools")
+  @@map("policies")
+}
+
+model AgentSession {
+  id          String          @id @default(cuid())
+  userId      String          @map("user_id")
+  user        User            @relation(fields: [userId], references: [id])
+  status      String          @default("active")
+  spentSoFar Int             @default(0) @map("spent_so_far")
+  actionCount Int            @default(0) @map("action_count")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  requests    ActionRequest[]
+  @@map("agent_sessions")
+}
+
+model ActionRequest {
+  id            String        @id @default(cuid())
+  sessionId     String        @map("session_id")
+  session       AgentSession  @relation(fields: [sessionId], references: [id])
+  toolName      String        @map("tool_name")
+  argsJson      Json          @map("args_json")
+  riskScore     Int           @map("risk_score")
+  previewText   String        @map("preview_text")
+  status        String
+  approvalNonce String?       @map("approval_nonce")
+  expiresAt     DateTime?     @map("expires_at")
+  ledger        AuditLedger[]
+  @@map("action_requests")
+}
+
+model AuditLedger {
+  id              String         @id @default(cuid())
+  actionRequestId String?        @map("action_request_id")
+  actionRequest   ActionRequest? @relation(fields: [actionRequestId], references: [id])
+  eventType       String         @map("event_type")
+  payloadJson     Json           @map("payload_json")
+  prevHash        String         @map("prev_hash")
+  currentHash     String         @map("current_hash")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  @@map("audit_ledger")
+}

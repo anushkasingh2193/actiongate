@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: actiongate
+      POSTGRES_PASSWORD: actiongate
+      POSTGRES_DB: actiongate
+    ports:
+      - "5432:5432"
+    volumes:
+      - actiongate_pg:/var/lib/postgresql/data
+
+volumes:
+  actiongate_pg:
+

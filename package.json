@@ -1,0 +1,17 @@
+{
+  "name": "actiongate",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @actiongate/api\" \"npm run dev -w @actiongate/web\"",
+    "build": "npm run build -w @actiongate/api && npm run build -w @actiongate/web",
+    "test": "npm run test -w @actiongate/api",
+    "typecheck": "npm run typecheck -w @actiongate/api && npm run typecheck -w @actiongate/web",
+    "db:generate": "npm run db:generate -w @actiongate/api",
+    "db:migrate": "npm run db:migrate -w @actiongate/api",
+    "db:seed": "npm run db:seed -w @actiongate/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

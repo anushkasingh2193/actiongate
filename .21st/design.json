@@ -1,0 +1,21 @@
+{
+  "name": "ActionGate",
+  "framework": "nextjs",
+  "theme": "dark security operations console",
+  "tokens": {
+    "background": "#070a0d",
+    "surface": "#0e1318",
+    "surfaceRaised": "#131a21",
+    "border": "#24303b",
+    "text": "#f4f7f9",
+    "muted": "#91a0ad",
+    "accent": "#71e6a5",
+    "danger": "#ff6b6b",
+    "warning": "#f5bd63"
+  },
+  "decisions": [
+    "Use an operator-console aesthetic with restrained surfaces, compact density, and a single mint security accent.",
+    "Status is always communicated with text and icons in addition to color.",
+    "Use tabular numerals and monospace only for identifiers, hashes, and live event metadata."
+  ]
+}
