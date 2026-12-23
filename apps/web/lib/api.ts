@@ -6,10 +6,20 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const { getSupabase } = await import("./supabase");
     token = (await getSupabase().auth.getSession()).data.session?.access_token;
   }
-  const response = await fetch(`${API_URL}${path}`, { ...init, credentials: "include", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers }, cache: "no-store" });
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error ?? `Request failed (${response.status})`);
-  return body as T;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(`${API_URL}${path}`, { ...init, signal: init?.signal ?? controller.signal, credentials: "include", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers }, cache: "no-store" });
+    const text = await response.text();
+    let body: { error?: string } & T;
+    try { body = JSON.parse(text) as { error?: string } & T; }
+    catch { throw new Error("The gateway returned an unreadable response. Please try again."); }
+    if (!response.ok) throw new Error(body.error ?? `The gateway could not complete this action (${response.status}).`);
+    return body as T;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw new Error("The gateway did not respond. Nothing was executed—please try again.");
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 
 export type Decision = "ALLOW" | "BLOCK" | "NEEDS_APPROVAL";

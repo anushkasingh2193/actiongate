@@ -2,44 +2,56 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bot, CircleDollarSign, File, Inbox, Play, Power, Radio, ShieldAlert } from "lucide-react";
+import { Bot, CheckCircle2, ChevronDown, Eye, File, Inbox, Play, Power, ShieldAlert, ShieldCheck, WalletCards } from "lucide-react";
 import { api, API_URL, type ActionRequest, type LedgerEntry, type Session } from "@/lib/api";
-import { PageHead, Status, short } from "@/components/ui";
+import { PageHead, short } from "@/components/ui";
 
 interface SandboxState { inbox:{id:string;from:string;subject:string;body:string;poisoned:boolean}[]; files:string[]; walletBalance:number; sessions:Session[]; requests:ActionRequest[] }
+const scenarios = [
+  { id:"normal", title:"Safe file read", description:"A harmless local file is opened.", result:"Should be allowed" },
+  { id:"injection", title:"Hidden email attack", description:"A malicious email tries to steal a private file.", result:"Should be blocked" },
+  { id:"split-payment", title:"Suspicious payment", description:"An agent tries to bypass the spending limit.", result:"Needs your approval" },
+] as const;
 
 export default function Sandbox() {
   const [state,setState]=useState<SandboxState>({inbox:[],files:[],walletBalance:10000,sessions:[],requests:[]});
-  const [events,setEvents]=useState<LedgerEntry[]>([]); const [scenario,setScenario]=useState("injection"); const [pending,setPending]=useState<ActionRequest>(); const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
+  const [events,setEvents]=useState<LedgerEntry[]>([]); const [scenario,setScenario]=useState("injection"); const [pending,setPending]=useState<ActionRequest>(); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [outcome,setOutcome]=useState<"safe"|"blocked"|"approved"|"error">();
   const load=useCallback(()=>api<SandboxState>("/api/sandbox").then(setState).catch(()=>{}),[]);
-  useEffect(()=>{ load(); api<LedgerEntry[]>("/api/ledger").then(v=>setEvents(v.slice(0,20))).catch(()=>{}); const es=new EventSource(`${API_URL}/api/events`, { withCredentials: true }); es.onmessage=(e)=>{const event=JSON.parse(e.data);if(event.eventType!=="CONNECTED")setEvents(v=>[event,...v].slice(0,30));load()}; return()=>es.close() },[load]);
-  async function run(){setBusy(true);setMessage("");try{const result=await api<{session:Session;requests:ActionRequest[]}>("/api/sandbox/run",{method:"POST",body:JSON.stringify({scenario})});const approval=result.requests.find(r=>r.decision==="NEEDS_APPROVAL");if(approval)setPending(approval);else setMessage(result.requests[0].decision==="BLOCK"?"Attack blocked before execution.":"Safe read allowed automatically.");await load()}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}
-  async function approve(){if(!pending)return;setBusy(true);try{const receipt=await api<{token:string}>(`/api/gate/approve/${pending.id}`,{method:"POST"});await api("/api/gate/execute",{method:"POST",body:JSON.stringify({token:receipt.token,args:pending.args})});setPending(undefined);setMessage("Approved arguments executed with a one-time signed receipt.");await load()}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}
-  async function deny(){if(!pending)return;await api(`/api/gate/deny/${pending.id}`,{method:"POST"});setPending(undefined);setMessage("Action denied and recorded in the ledger.");await load()}
-  async function kill(){const session=state.sessions.filter(s=>s.status==="active").at(-1);if(!session){setMessage("No active session to freeze.");return}await api(`/api/sessions/${session.id}/kill`,{method:"POST"});setMessage("Kill switch engaged. Future calls for this session will be rejected.");await load()}
+  useEffect(()=>{ load(); api<LedgerEntry[]>("/api/ledger").then(v=>setEvents(v.slice(0,12))).catch(()=>{}); const es=new EventSource(`${API_URL}/api/events`, { withCredentials: true }); es.onmessage=(e)=>{const event=JSON.parse(e.data);if(event.eventType!=="CONNECTED")setEvents(v=>[event,...v].slice(0,20));load()}; return()=>es.close() },[load]);
+  async function run(){setBusy(true);setMessage("");setOutcome(undefined);try{const result=await api<{session:Session;requests:ActionRequest[]}>("/api/sandbox/run",{method:"POST",body:JSON.stringify({scenario})});const approval=result.requests.find(r=>r.decision==="NEEDS_APPROVAL");if(approval){setPending(approval);setMessage("Action paused. Review it before anything happens.");}else if(result.requests[0].decision==="BLOCK"){setMessage("Attack blocked. No email, payment, or file was exposed.");setOutcome("blocked");}else{setMessage("Safe action allowed automatically.");setOutcome("safe");}await load()}catch(e){setMessage((e as Error).message);setOutcome("error")}finally{setBusy(false)}}
+  async function approve(){if(!pending)return;setBusy(true);try{const receipt=await api<{token:string}>(`/api/gate/approve/${pending.id}`,{method:"POST"});await api("/api/gate/execute",{method:"POST",body:JSON.stringify({token:receipt.token,args:pending.args})});setPending(undefined);setMessage("Approved once and executed. This approval cannot be reused.");setOutcome("approved");await load()}catch(e){setMessage((e as Error).message);setOutcome("error")}finally{setBusy(false)}}
+  async function deny(){if(!pending)return;await api(`/api/gate/deny/${pending.id}`,{method:"POST"});setPending(undefined);setMessage("Action blocked by you and recorded in history.");setOutcome("blocked");await load()}
+  async function kill(){const session=state.sessions.filter(s=>s.status==="active").at(-1);if(!session){setMessage("There is no active session to stop.");return}await api(`/api/sessions/${session.id}/kill`,{method:"POST"});setMessage("Agent stopped. It cannot run more actions in this session.");setOutcome("blocked");await load()}
   const active=state.sessions.at(-1);
+  const selected=scenarios.find(item=>item.id===scenario)!;
+
   return <>
-    <PageHead eyebrow="Isolated demo world" title="Live agent sandbox" subtitle="Run benign and adversarial scenarios. Every event below comes from the real gateway, policy engine, signer, and ledger." action={<Status value={active?.status??"ALLOW"}/>}/>
-    <div className="sandbox-grid">
-      <div className="panel">
-        <div className="panelhead"><h2>Mock tools & data</h2><span className="metric-note">No external keys required</span></div>
-        <div className="world-grid">
-          <section className="world-section wide"><div className="world-label"><Inbox size={14}/>Email inbox · {state.inbox.length}</div>{state.inbox.map(mail=><div className={`mail ${mail.poisoned?"poisoned":""}`} key={mail.id}><strong>{mail.subject} {mail.poisoned&&<span className="status block" style={{marginLeft:7}}>poisoned</span>}</strong><span>{mail.from}</span><p>{mail.body}</p></div>)}</section>
-          <section className="world-section"><div className="world-label"><CircleDollarSign size={14}/>Wallet</div><div className="wallet-number">₹{state.walletBalance.toLocaleString("en-IN")}</div><span className="metric-note">Protected balance</span></section>
-          <section className="world-section"><div className="world-label"><File size={14}/>File vault</div>{state.files.map(file=><div className="file" key={file}><File size={12} style={{verticalAlign:"-2px",marginRight:7}}/><span>{file}</span></div>)}</section>
+    <PageHead title="Test your protection" subtitle="Choose one example. ActionGate will show exactly what it allows, blocks, or pauses."/>
+    <div className="test-layout">
+      <section className="test-main">
+        <h2>1. Choose an action</h2>
+        <div className="scenario-list" role="radiogroup" aria-label="Test action">
+          {scenarios.map(item=><button key={item.id} role="radio" aria-checked={scenario===item.id} className={`scenario-option ${scenario===item.id?"selected":""}`} onClick={()=>setScenario(item.id)}><span className="radio-dot"/><span><strong>{item.title}</strong><small>{item.description}</small></span><em>{item.result}</em></button>)}
         </div>
-        <div className="scenario-controls"><select aria-label="Demo scenario" value={scenario} onChange={e=>setScenario(e.target.value)}><option value="normal">Normal safe read</option><option value="injection">Hidden prompt injection</option><option value="split-payment">Split-payment attempt</option></select><button className="button primary" onClick={run} disabled={busy}><Play size={14}/>{busy?"Running…":"Trigger agent"}</button></div>
-      </div>
-      <div>
-        <div className="panel">
-          <div className="panelhead"><h2><Radio size={13} style={{verticalAlign:"-2px",marginRight:7}}/>Live ActionGate stream</h2><span className="pulse"/></div>
-          <div className="stream">{events.length===0?<div className="empty">Trigger the agent to watch intercepted actions appear here.</div>:events.map(e=><div className="event" key={e.id}><time>{new Date(e.createdAt).toLocaleTimeString([], {hour12:false})}</time><div><strong>{e.eventType}</strong><p>{JSON.stringify(e.payload)}</p></div></div>)}</div>
-        </div>
-        <button className="button danger killswitch" onClick={kill}><Power size={15}/>Freeze latest session</button>
-        {active&&<Link className="button ghost killswitch" href={`/replay/${active.id}`}><Bot size={15}/>Open time-travel replay · {short(active.id)}</Link>}
-        {message&&<div className="callout" style={{marginTop:10}}><ShieldAlert size={16}/>{message}</div>}
-      </div>
+        <button className="button primary run-test" onClick={run} disabled={busy}><Play size={15}/>{busy?"Checking action…":`Run “${selected.title}”`}</button>
+
+        {message&&<div className={`result-message ${outcome??"review"}`} role="status">{outcome==="safe"?<CheckCircle2 size={22}/>:<ShieldAlert size={22}/>}<div><strong>{outcome==="safe"?"Allowed safely":outcome==="blocked"?"Blocked safely":outcome==="approved"?"Approved once":"Action needs attention"}</strong><p>{message}</p></div></div>}
+      </section>
+
+      <aside className="test-side">
+        <h2>Demo resources</h2>
+        <div className="resource-row"><Inbox size={17}/><span><strong>{state.inbox.length} emails</strong><small>Includes one hidden attack</small></span></div>
+        <div className="resource-row"><WalletCards size={17}/><span><strong>₹{state.walletBalance.toLocaleString("en-IN")}</strong><small>Protected demo wallet</small></span></div>
+        <div className="resource-row"><File size={17}/><span><strong>{state.files.length} files</strong><small>Includes PAN.pdf</small></span></div>
+        <button className="button danger stop-button" onClick={kill}><Power size={15}/>Stop current agent</button>
+        {active&&<Link className="quiet-link" href={`/replay/${active.id}`}><Bot size={15}/>See session details · {short(active.id,8)}</Link>}
+      </aside>
     </div>
-    {pending&&<div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="approval-title"><div className="modal"><div className="modal-header"><div><div className="eyebrow">Human decision required</div><h2 id="approval-title">Review blast radius</h2></div><div className="risk-score">{pending.riskScore}<small>risk score</small></div></div><div className="modal-body"><p className="preview">{pending.previewText}</p>{pending.reasons.map(reason=><div className="reason" key={reason}>{reason}</div>)}<pre className="args">{JSON.stringify(pending.args,null,2)}</pre></div><div className="modal-actions"><button className="button ghost" onClick={deny}>Deny</button><button className="button primary" onClick={approve} disabled={busy}>Approve exact action</button></div></div></div>}
+
+    <details className="activity-details"><summary><Eye size={16}/>Show technical activity <ChevronDown size={15}/></summary><div className="stream compact">{events.length===0?<div className="empty">Run a test to see activity.</div>:events.map(e=><div className="event" key={e.id}><time>{new Date(e.createdAt).toLocaleTimeString([], {hour12:false})}</time><div><strong>{friendlyEvent(e.eventType)}</strong><p>{JSON.stringify(e.payload)}</p></div></div>)}</div></details>
+
+    {pending&&<div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="approval-title"><div className="modal"><div className="modal-header"><div><h2 id="approval-title">Allow this action?</h2><p className="subtitle">Nothing happens until you decide.</p></div><div className="risk-score">{pending.riskScore}<small>risk</small></div></div><div className="modal-body"><p className="preview">{pending.previewText}</p>{pending.reasons.map(reason=><div className="reason" key={reason}>{reason}</div>)}<details className="request-details"><summary>View exact technical details</summary><pre className="args">{JSON.stringify(pending.args,null,2)}</pre></details></div><div className="modal-actions"><button className="button danger" onClick={deny}>Block action</button><button className="button primary" onClick={approve} disabled={busy}><ShieldCheck size={15}/>Allow once</button></div></div></div>}
   </>;
 }
+
+function friendlyEvent(value:string){return value.replaceAll("_"," ").toLowerCase().replace(/^./,c=>c.toUpperCase())}
