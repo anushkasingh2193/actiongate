@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export function Status({ value }: { value: string }) {
   const normalized = value.toLowerCase();
-  const semantic = /connected|allow|executed|valid|ready|admin|reviewer|developer|auditor/.test(normalized) ? "success" : /block|frozen|invalid|error|denied/.test(normalized) ? "danger" : /pending|approval|shadow/.test(normalized) ? "warning" : /needs.configuration|configure/.test(normalized) ? "configuration" : "neutral";
+  const semantic = normalized === "not connected" ? "neutral" : /connected|allow|executed|valid|ready|admin|reviewer|developer|auditor/.test(normalized) ? "success" : /block|frozen|invalid|error|denied/.test(normalized) ? "danger" : /pending|approval|shadow/.test(normalized) ? "warning" : /needs.configuration|configure/.test(normalized) ? "configuration" : "neutral";
   const Icon = semantic === "success" ? CheckCircle2 : semantic === "danger" ? OctagonX : semantic === "warning" ? Timer : semantic === "configuration" ? Settings2 : normalized === "not tested" ? CircleHelp : AlertCircle;
   return <span className={`status ${semantic} ${normalized}`}><Icon size={11}/>{value.replaceAll("_", " ")}</span>;
 }

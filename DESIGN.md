@@ -203,8 +203,8 @@ Controls use gently curved corners, compact panels use the `compact` radius, and
 ### Statuses
 
 - **Style:** Compact uppercase pill with a semantic icon, text label, border, and softly tinted background.
-- **Semantics:** Success covers verified and ready states; danger covers blocked, denied, invalid, and error states; warning covers pending approvals and shadow mode; configuration covers setup that still needs credentials or verification; neutral covers unknown and untested states.
-- **Copy:** Prefer literal labels such as “Connected,” “Not tested,” “Needs configuration,” “Pending,” and “Blocked.”
+- **Semantics:** Success covers verified and ready states; danger covers blocked, denied, invalid, and error states; warning covers pending approvals and shadow mode; configuration covers setup that still needs credentials or verification; neutral covers unknown, untested, and not-connected states.
+- **Copy:** Prefer literal labels such as “Connected,” “Not connected,” “Not tested,” “Needs configuration,” “Pending,” and “Blocked.”
 
 ### Navigation
 
@@ -217,7 +217,9 @@ The approval dialog is the highest-attention component. It presents a plain-lang
 
 ### Setup Panels
 
-Setup is a progressive control-plane flow: choose the agent, create and copy a scoped key, select connector permissions, verify notification channels, then configure workspace roles and rollout mode. Connector and channel cards display their real status and unmet requirements; secrets are described as server-side configuration and are never presented as browser-visible values after creation.
+Setup leads with one short, numbered path to the first successful outcome: choose the agent, create a scoped key, then verify the connection. Reveal generated integration code only after the key exists, when it is actionable. Group tool connections and team, alert, or rollout controls behind plainly labeled optional disclosures so they remain discoverable without competing with first-run completion. Connector and channel cards display their real status and unmet requirements; secrets are described as server-side configuration and are never presented as browser-visible values after creation.
+
+**The Primary Path First Rule.** Keep prerequisites and the first verifiable outcome visible in sequence; defer independent or later-stage configuration behind optional disclosures rather than interleaving it with activation.
 
 ## Do's and Don'ts
 
